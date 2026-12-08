@@ -1,27 +1,28 @@
-# Python
+# Python: bytecode compilado (há .pyc de 3.10 e 3.13 na pasta)
 __pycache__/
 *.py[cod]
-*.egg-info/
-.venv/
-venv/
 
-# Ambiente e segredos
+# Variáveis de ambiente e segredos (só o .env.example deve ir ao Git)
 .env
 .env.*
 !.env.example
 
-# IDE
+# Ambientes virtuais
+.venv/
+venv/
+
+# Cache de testes e ferramentas
+.pytest_cache/
+
+# Editor / SO
 .vscode/
 .idea/
-
-# Cache e temporários
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-
-# Sistema operacional
 .DS_Store
 Thumbs.db
 
-# Logs
-*.log
+# Dados gerados em execução (estado do painel)
+marco_do_dia.json
+
+# Relatórios exportados dos sistemas (dados operacionais)
+relatorios/*
+!relatorios/LEIAME.txt
