@@ -1,0 +1,16 @@
+services:
+  dashboard:
+    build: .
+    container_name: dashboard-frota
+    restart: unless-stopped
+
+    ports:
+      - "8000:8000"
+
+    env_file:
+      - path: .env
+        required: false          # sem .env o painel lê a pasta relatorios (siglad1..d5 / totalbusd1..d5)
+
+    volumes:
+      - ./relatorios:/app/relatorios
+      - ./marco_do_dia.json:/app/marco_do_dia.json

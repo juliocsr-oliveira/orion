@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ORION</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --navy:#002b66;--blue:#0066cc;--yellow:#ffd100;--bg:#f2f5f9;--tx:#18222f;--mut:#566173;--line:#d8dee7;--surface:#fff;
+  --crit:#b42318;--critbg:#fde8e6;--warn:#8a3f06;--warnbg:#fef0c7;--ok:#05603a;--okbg:#dcf5e7;--dat:#3b4a66;--datbg:#e6ebf4;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1440px;margin:0 auto;padding:20px 24px 80px;display:flex;flex-direction:column;gap:18px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button,input,select{font:inherit;color:inherit}
+h1{margin:0;font-size:26px;line-height:1.15;color:var(--navy);letter-spacing:-.01em}
+.sub{color:var(--mut);font-size:14px;margin-top:4px}
+
+/* selos */
+.b{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:600;white-space:nowrap;line-height:1.5}
+.b.c{background:var(--critbg);color:#9b1c13}.b.w{background:var(--warnbg);color:var(--warn)}
+.b.o{background:var(--okbg);color:var(--ok)}.b.d{background:var(--datbg);color:var(--dat)}
+.b.y{background:var(--yellow);color:#1b2430}.b.n{background:#eef0f3;color:var(--mut)}
+
+/* controles */
+.btn{border:1px solid #c5cad3;background:#fff;border-radius:6px;padding:8px 14px;font-size:13px;min-height:40px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{background:#f2f4f7}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:600}.btn.pri:hover{background:#003c8f}
+.btn.danger{background:var(--crit);border-color:var(--crit);color:#fff;font-weight:600}.btn.danger:hover{background:#912016}
+.btn[disabled]{opacity:.5;cursor:default}
+input,select{padding:8px 10px;border:1px solid #c5cad3;border-radius:6px;min-height:40px;background:#fff}
+
+header{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;border-bottom:4px solid var(--yellow);padding-bottom:14px}
+.hctl{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.hctl label{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:3px}
+
+/* faixa de saúde */
+.health{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.health-top{display:flex;gap:28px;flex-wrap:wrap;align-items:baseline}
+.kpi{display:flex;flex-direction:column;gap:2px;min-width:110px}
+.kpi b{font-size:30px;line-height:1;font-weight:700}.kpi span{font-size:12px;color:var(--mut)}
+.kpi.c b{color:var(--crit)}.kpi.w b{color:#b54708}.kpi.d b{color:var(--dat)}.kpi.o b{color:var(--ok)}
+.seg{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#e9edf3}
+.seg i{display:block;height:100%;min-width:0}
+.seg .c{background:var(--crit)}.seg .w{background:#e08a1e}.seg .d{background:#8a97b1}.seg .o{background:#2f9e68}
+.health h2{margin:0;font-size:16px;font-weight:700;color:var(--navy)}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;font-size:13px;color:var(--mut)}
+.note{background:#f6f7f9;border-radius:8px;padding:10px 12px;line-height:1.45}
+.note b{display:block;font-size:22px;color:var(--tx);line-height:1.1;margin-bottom:2px}
+@media (max-width:900px){.notes{grid-template-columns:1fr}}
+
+/* banner de alerta */
+#banner{display:none;align-items:center;gap:12px;flex-wrap:wrap;background:var(--crit);color:#fff;border-radius:8px;padding:10px 14px}
+#banner.on{display:flex}#banner b{font-weight:600}
+#banner .btn{min-height:34px;padding:4px 12px;background:#fff;color:var(--crit);border-color:#fff;font-weight:600;margin-left:auto}
+
+/* ===== CARDS PRINCIPAIS ===== */
+#cards{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  column-gap:14px;
+  row-gap:10px;                 /* espaço entre as linhas internas de cada card */
+  align-items:stretch;
+}
+@media (max-width:1180px){ #cards{grid-template-columns:repeat(2,minmax(0,1fr))} #cards > .card:nth-child(n+3){margin-top:6px} }
+@media (max-width:640px){  #cards{grid-template-columns:1fr} #cards > .card + .card{margin-top:6px} }
+
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:16px;
+  min-width:0;
+  display:flex; flex-direction:column; gap:10px;      /* alternativa para navegadores sem subgrid */
+}
+.card.c{border-top:4px solid var(--crit)}
+.card.w{border-top:4px solid #b54708}
+.card.d{border-top:4px solid #8a97b1}
+
+/* Cada card ocupa as MESMAS 8 linhas do grid: título, descrição, número, chips,
+   registro 1, registro 2, "Exibindo…" e botões. Assim tudo fica alinhado entre os cards. */
+@supports (grid-template-rows: subgrid){
+  .card{display:grid; grid-row:span 8; grid-template-rows:subgrid; grid-template-columns:minmax(0,1fr)}
+}
+@supports not (grid-template-rows: subgrid){
+  .card .desc{min-height:2.8em}
+  .card .big{min-height:44px}
+  .card .chips{min-height:62px;align-content:flex-start}
+  .card .rec{min-height:118px}
+}
+
+.c-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.card h2{margin:0;font-size:15px;font-weight:600}
+.card .desc{font-size:12.5px;color:var(--mut);margin-top:-6px}
+.big{font-size:44px;font-weight:700;line-height:1}
+.big small{font-size:14px;font-weight:400}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-content:flex-start}
+.chip{border:1px solid var(--line);background:#f6f7f9;border-radius:14px;padding:3px 10px;font-size:12px;cursor:pointer}
+.chip:hover{background:#e9edf3}.chip b{margin-left:4px}
+
+.rec{display:flex;min-width:0}                 /* célula do registro: a box cinza ocupa a altura toda da linha */
+.rec .row{flex:1}
+.row{font-size:13px;padding:8px 10px;background:#f6f7f9;border-radius:6px;overflow-wrap:anywhere;line-height:1.45}
+.row a{color:var(--navy);font-weight:600;white-space:nowrap}
+
+.card .page-info{font-size:12px;text-align:center;color:var(--mut);align-self:end}
+.card .paginacao{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-self:end}
+.card .paginacao .btn{width:100%;min-width:0;white-space:nowrap}
+.card .paginacao .btn:disabled{background:#e5e7eb;color:#9ca3af;border-color:#d1d5db;cursor:not-allowed;opacity:1}
+
+/* card escuro (Anomalias do dia): ocupa as mesmas 8 linhas */
+.card.dark{background:var(--navy);color:#fff;border-color:var(--navy);border-top:4px solid var(--yellow)}
+.card.dark .desc,.card.dark .mut{color:#c7d3e8}
+.card.dark .row{background:#0a3d80}
+.card.dark .stats{display:flex;flex-direction:column;gap:6px;justify-content:flex-end}
+.card.dark .note{grid-row:span 2;align-self:start}      /* ocupa as linhas dos 2 registros */
+.card.dark .acts{grid-row:span 2;align-self:end;display:flex;flex-wrap:wrap;gap:8px}
+.card.dark .acts .btn{flex:1 1 130px;color:var(--navy);font-weight:600}
+.card.dark .acts .btn.full{flex-basis:100%}
+@supports not (grid-template-rows: subgrid){ .card.dark .note{flex:1} }
+.card .c-head{min-height:22px}
+.card .desc{min-height:2.9em}      /* descrição: 2 linhas reservadas */
+.card .chips{min-height:64px}      /* chips: 2 linhas reservadas */
+.card .rec{min-height:140px}   
+
+/* avisos da leitura dos relatórios */
+.avisos{background:var(--warnbg);color:var(--warn);border:1px solid #f1d28a;border-radius:8px;padding:10px 14px;font-size:13px;line-height:1.5}
+.avisos b{font-weight:600}
+.avisos.info{background:var(--datbg);color:var(--dat);border-color:#c8d2e6}
+
+/* painel / tabela */
+.panel{background:var(--surface);border:1px solid var(--line);border-top:5px solid var(--navy);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.bar label{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:3px}
+.ptitle{font-weight:700;font-size:22px;color:var(--navy);margin-right:auto}
+.tw{overflow:auto;max-height:620px;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:1180px}
+th{position:sticky;top:0;z-index:1;background:var(--navy);padding:10px 12px;font-size:12px;font-weight:600;text-align:left;color:#fff;white-space:nowrap}
+td{padding:9px 12px;font-size:13.5px;border-top:1px solid #e3e6ea;vertical-align:top}
+tr.srv{cursor:pointer}tr.srv:hover td{background:#f1f5fb}
+tr.srv.rc td:first-child{box-shadow:inset 4px 0 0 var(--crit)}tr.srv.rw td:first-child{box-shadow:inset 4px 0 0 #e08a1e}tr.srv.rd td:first-child{box-shadow:inset 4px 0 0 #8a97b1}
+tr.flash td{background:#dbe9ff !important}
+tr.det td{background:#fafbfd;padding:10px 16px 12px}
+tr.det .row{background:#fff;border:1px solid var(--line);margin-bottom:6px}
+.neg{color:#9b1c13;font-weight:700}.mut{color:var(--mut)}small{font-size:12px}
+.empty{padding:30px;text-align:center;color:var(--mut)}
+
+/* modais */
+.ov{position:fixed;inset:0;background:rgba(16,24,40,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}.ov.on{display:flex}
+.modal{background:#fff;border-radius:12px;padding:22px;width:min(660px,100%);max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:12px;border-top:8px solid var(--navy)}
+.modal.crit{border-top-color:var(--crit)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.modal .acts{display:flex;gap:8px;flex-wrap:wrap}.modal .acts .btn{flex:1}
+#err{display:none;background:var(--critbg);color:#9b1c13;border:1px solid #f3b8b2;border-radius:8px;padding:14px 16px}
+#err.on{display:block}
+#loading{color:var(--mut);padding:30px;text-align:center}
+@media (max-width:640px){main{padding:14px 12px 80px}h1{font-size:21px}.big{font-size:36px}.grid2{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto !important}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>ORION</h1>
+      <div class="sub">Otimização e Rastreabilidade Integrada da Operação</div>
+    </div>
+    <div class="hctl">
+      <label>Data de análise<select id="dt" aria-label="Data de análise"></select></label>
+      <button class="btn pri" id="re">Reanalisar base</button>
+    </div>
+  </header>
+
+  <div id="err" role="alert"></div>
+  <div id="loading">Carregando análise…</div>
+  <div id="avisos" class="avisos" hidden></div>
+
+  <div id="banner" role="status"></div>
+  <section id="cards"></section>
+  <section class="health" id="health" hidden></section>
+
+  <section class="panel" id="panel" hidden>
+    <div class="bar">
+      <div class="ptitle">Detalhamento de serviços</div>
+      <label>Buscar serviço<input id="q" placeholder="ex.: 2310" style="width:120px"></label>
+      <label>Situação<select id="fs"><option value="">Todas</option><option value="critico">Inconsistência</option><option value="checagem">Checagem necessária</option><option value="dados">Dados pendentes</option></select></label>
+      <label>Ocorrência<select id="fo"></select></label>
+      <label>Classe (TTBS)<select id="fc"></select></label>
+      <label>Plataforma<select id="fp"></select></label>
+    </div>
+    <div class="mut" id="cnt" style="font-size:13px"></div>
+    <div class="tw"><table>
+      <thead><tr>
+        <th>Serviço</th><th>Origem → Destino</th><th>Horário</th><th>Frota SIGLA</th><th>Classe (TTBS)</th>
+        <th>Classe escalada</th><th>Cap. SIGLA</th><th>Cap. Totalbus</th><th>Diferença</th><th>Plataforma</th><th>Situação</th><th>Ocorrências</th>
+      </tr></thead>
+      <tbody id="tb"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<!-- fila de alertas críticos -->
+<div class="ov" id="ovp"><div class="modal crit" role="alertdialog" aria-labelledby="pt">
+  <span class="b c" style="align-self:flex-start">ALERTA CRÍTICO · AÇÃO IMEDIATA</span>
+  <div id="pt" style="font-size:18px;font-weight:700;color:#9b1c13"></div>
+  <div id="pb"></div>
+  <div id="pm" class="row" style="background:#fff5f4;color:#9b1c13"></div>
+  <div class="acts">
+    <button class="btn" id="pprev" aria-label="Alerta anterior">‹ Anterior</button>
+    <button class="btn" id="pnext" aria-label="Próximo alerta">Próximo ›</button>
+  </div>
+  <div class="acts">
+    <button class="btn danger" id="pgo">Ir para a linha na tabela</button>
+    <button class="btn" id="pfc">Revalidar este alerta</button>
+    <button class="btn" id="pmin">Minimizar</button>
+  </div>
+</div></div>
+
+<!-- plataforma livre -->
+<div class="ov" id="ovl"><div class="modal">
+  <div class="bar"><div style="font-size:20px;font-weight:700;margin-right:auto;color:var(--navy)">Buscar plataforma livre</div><button class="btn" id="lx">Fechar</button></div>
+  <div class="mut" style="font-size:13px" id="lhelp"></div>
+  <div class="bar"><label>Data<input type="date" id="ld"></label><label>Hora<input type="time" id="lh"></label><button class="btn pri" id="lb">Buscar</button></div>
+  <div id="lr" style="display:flex;flex-direction:column;gap:6px"></div>
+</div></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+
+/* Apresentação apenas: a severidade, a situação e o agrupamento em cards vêm do backend. */
+const ROT = {
+  CAP_NEG:"Capacidade SIGLA < Totalbus", CLASSE_INF:"Divergência de classe",
+  CAP_POS:"Checar classe do veículo", CLASSE_SEM_MATRIZ:"Checagem de classe", CLASSE_CHECAGEM:"Checagem necessária",
+  PLAT_AUSENTE:"Sem plataforma", PLAT_INVALIDA:"Plataforma inválida", PLAT_REPETIDA:"Plataforma repetida", EXTRA_JANELA:"Plataforma < 20 min",
+  HORARIO_INVALIDO:"Horário inválido", JUNCAO_AMBIGUA:"Junção ambígua", SEM_CORRESPONDENCIA:"Sem escala no SIGLA",
+  DADOS_INSUFICIENTES:"Dados insuficientes", CLASSE_DESCONHECIDA:"Classe não identificada", FROTA_NAO_MAPEADA:"Frota não mapeada"
+};
+/* Quatro cards principais: três de divergências (vindos do backend) + o card de anomalias do dia (marco). */
+const CARDS = [
+  ["capacidade","c","Divergências críticas de capacidade","Divergências entre capacidade do SIGLA e Totalbus"],
+  ["classe","w","Verificação de classe de veículo","Necessidade de verificar a compatibilidade da frota"],
+  ["plataforma","w","Conflitos de horário e plataforma","Conflitos operacionais e de alocação"]
+];
+const SEVCLS = {critico:"c", checagem:"w", dados:"d"};
+const SITCLS = {"INCONSISTÊNCIA":"c","CHECAGEM NECESSÁRIA":"w","DADOS PENDENTES":"d","CORRETO":"o"};
+const badge = o => `<span class="b ${SEVCLS[o.severidade]}">${esc(ROT[o.regra] || o.regra)}</span>`;
+/* Situação operacional da classe (traduzida pelo backend em classe_situacao). */
+const CLSCLS = {"Divergência de classe":"c","Checagem necessária":"w","Não se aplica":"n","Compatível":"o","Classe não identificada":"d","Frota não mapeada":"d"};
+const clsBadge = x => !x ? "" : `<span class="b ${CLSCLS[x] || "n"}">${esc(x)}</span>`;
+const sinal = n => n > 0 ? "+" + n : n < 0 ? "−" + Math.abs(n) : "0";
+const DIFCLS = n => n < 0 ? "neg" : n > 0 ? "" : "mut";
+
+let D, NOW, fila = [], paginaCards = {}, qIdx = 0, minimizado = true, jaAbriu = false, expandidos = new Set();
+
+/* ---- horário de referência: hora de agora projetada na data analisada. Teste: ?agora=09:30 ---- */
+function agoraMin(){
+  const p = new URLSearchParams(location.search).get("agora");
+  if (p && /^\d{1,2}:\d{2}$/.test(p)){ const [h,m] = p.split(":"); return +h*60 + +m; }
+  const d = new Date(); return d.getHours()*60 + d.getMinutes();
+}
+const minAte = r => r.t == null ? null : r.t - NOW;
+const chave = m => m == null ? 9e9 : m >= 0 ? m : 1e8 - m;          // quem sai primeiro vem antes; quem já saiu vai para o fim
+const fmtMin = m => m < 0 ? "já saiu" : m < 60 ? `em ${m} min` : `em ${Math.floor(m/60)}h${pad(m%60)}`;
+
+async function api(url, opts){
+  const r = await fetch(url, opts);
+  let j = null; try { j = await r.json(); } catch(e){}
+  if (!r.ok) throw new Error((j && j.detail) || `Erro ${r.status} ao consultar ${url}`);
+  return j;
+}
+
+async function carregar(data){
+  $("#err").classList.remove("on"); $("#loading").style.display = "block";
+  try{
+    D = await api("/api/analise" + (data ? "?data=" + encodeURIComponent(data) : ""));
+  }catch(e){
+    $("#loading").style.display = "none";
+    $("#err").textContent = "Não foi possível carregar a análise: " + e.message; $("#err").classList.add("on");
+    return;
+  }
+  $("#loading").style.display = "none";
+  avisos();
+  if (!D.data){                                   // nenhum relatório na janela D+1..D+5
+    seletorData();
+    ["#panel", "#health"].forEach(i => { const e = $(i); if (e.hidden !== undefined) e.hidden = true; });
+    $("#banner").classList.remove("on"); $("#ovp").classList.remove("on"); $("#cards").innerHTML = "";
+    $("#err").textContent = D.mensagem || "Sem dados na janela D+1 a D+5."; $("#err").classList.add("on");
+    return;
+  }
+  NOW = agoraMin();
+  D.byServ = Object.fromEntries(D.servicos.map(r => [r.servico, r]));
+  D.occById = Object.fromEntries(D.ocorrencias.map(o => [o.id, o]));
+  D.ocorrencias.forEach(o => {
+    o._ord = o.servicos.map(s => ({s, r: D.byServ[s], m: D.byServ[s] ? minAte(D.byServ[s]) : null})).sort((a,b) => chave(a.m) - chave(b.m));
+    o._u = chave(o._ord[0] && o._ord[0].m);
+  });
+  for (const k in D.cards) D.cards[k] = D.cards[k].map(o => D.occById[o.id]).sort((a,b) => a._u - b._u);
+  fila = D.ocorrencias.filter(o => o.severidade === "critico").sort((a,b) => a._u - b._u).map(o => o.id);   // fila por horário de partida
+  if (qIdx >= fila.length) qIdx = 0;
+  $("#panel").hidden = false; $("#health").hidden = false;
+  seletorData(); saude(); cards(); filtros(); tabela(); alertas();
+}
+
+
+function seletorData(){
+  const s = $("#dt");
+  s.innerHTML = D.datas.map(d =>
+    `<option value="${d}">${d.split("-").reverse().join("/")}</option>`
+  ).join("");
+
+  if (D.data) s.value = D.data;
+}
+
+
+function avisos(){
+  const e = $("#avisos"), l = (D.avisos || []).filter(Boolean);
+  e.hidden = !l.length;
+  e.innerHTML = l.length ? "<b>Atenção na leitura dos relatórios:</b><br>" + l.map(esc).join("<br>") : "";
+}
+
+function saude(){
+  const R = D.resumo, tot = R.total_servicos || 1, pc = n => (100 * n / tot).toFixed(2);
+  const amb = R.juncao_ambigua || 0, sem = R.sem_correspondencia || 0, sv = R.sigla_sem_venda || 0;
+  const pl = (n, um, varios) => n === 1 ? um : varios;
+  $("#health").innerHTML = `
+    <h2>Resumo da auditoria</h2>
+    <div class="health-top">
+      <div class="kpi"><b>${R.total_servicos}</b><span>serviços analisados</span></div>
+      <div class="kpi c"><b>${R.inconsistencia}</b><span>inconsistências</span></div>
+      <div class="kpi w"><b>${R.checagem}</b><span>checagem necessária</span></div>
+      <div class="kpi d"><b>${R.dados}</b><span>dados pendentes</span></div>
+      <div class="kpi o"><b>${R.corretos}</b><span>corretos</span></div>
+    </div>
+    <div class="seg" role="img" aria-label="Distribuição das situações dos serviços">
+      <i class="c" style="width:${pc(R.inconsistencia)}%"></i><i class="w" style="width:${pc(R.checagem)}%"></i><i class="d" style="width:${pc(R.dados)}%"></i><i class="o" style="width:${pc(R.corretos)}%"></i>
+    </div>
+    <div class="notes">
+      <div class="note"><b>${amb}</b>${pl(amb, "serviço com junção ambígua", "serviços com junção ambígua")}: o SIGLA tem mais de um registro com frotas diferentes para o mesmo identificador. Não são validados contra a frota.</div>
+      <div class="note"><b>${sem}</b>${pl(sem, "serviço vendido", "serviços vendidos")} no Totalbus sem correspondente na escala do SIGLA.</div>
+      <div class="note"><b>${sv}</b>${pl(sv, "serviço do SIGLA sem venda", "serviços do SIGLA sem venda")} no Totalbus. Reservas, turismo, encomendas e outros serviços que ficam fora.</div>
+    </div>`;
+}
+
+const POR_PAGINA = 2;
+function cards(){
+  let h = CARDS.map(([k, cls, tit, desc]) => {
+    const L = D.cards[k] || [];
+    const cont = {}; L.forEach(o => cont[o.regra] = (cont[o.regra] || 0) + 1);
+    const chips = Object.entries(cont).sort((a,b) => b[1] - a[1]).map(([r,n]) => `<button class="chip" data-regra="${r}" title="Filtrar a tabela">${esc(ROT[r] || r)}<b>${n}</b></button>`).join("");
+
+    const ultima = Math.max(0, Math.ceil(L.length / POR_PAGINA) - 1);
+    const pagina = Math.min(paginaCards[k] || 0, ultima);
+    paginaCards[k] = pagina;
+    const inicio = pagina * POR_PAGINA, fim = Math.min(inicio + POR_PAGINA, L.length);
+
+    const item = o => {
+      const x = o._ord[0];
+      const t = x && x.r && x.r.horario ? ` <span class="b ${x.m != null && x.m >= 0 && x.m <= 60 ? "c" : "n"}">${esc(x.r.horario)}${x.m == null ? "" : " · " + fmtMin(x.m)}</span>` : "";
+      return `<div class="row">${badge(o)}${t} <b>${esc(o._ord.map(x => x.s).join(" × "))}</b> · ${esc(o.mensagem)} <a href="#" data-go="${esc(o._ord[0].s)}">ver na tabela</a></div>`;
+    };
+    // SEMPRE 2 células (linhas 5 e 6 do grid), mesmo vazias: é isso que mantém os cards alinhados
+    const recs = [0, 1].map(i => {
+      const o = L[inicio + i];
+      if (o) return `<div class="rec">${item(o)}</div>`;
+      if (i === 0 && !L.length) return `<div class="rec"><div class="row"><span class="b o">SEM OCORRÊNCIAS</span></div></div>`;
+      return `<div class="rec"></div>`;
+    }).join("");
+
+    return `<div class="card ${cls}">
+      <div class="c-head"><h2>${esc(tit)}</h2></div>
+      <div class="desc">${esc(desc)}</div>
+      <div class="big" style="color:${cls === "c" ? "var(--crit)" : "#b54708"}">${L.length}</div>
+      <div class="chips">${chips}</div>
+      ${recs}
+      <div class="page-info">${L.length ? `Exibindo ${inicio + 1}–${fim} de ${L.length} registros` : "Nenhum registro"}</div>
+      <div class="paginacao">
+        <button class="btn" data-page="prev" data-card="${k}" ${pagina === 0 ? "disabled" : ""}>← Anteriores</button>
+        <button class="btn pri" data-page="next" data-card="${k}" ${fim >= L.length ? "disabled" : ""}>Próximos registros →</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  const m = D.marco, pc = m.detectadas ? Math.round(100 * m.corrigidas / m.detectadas) : 100;
+  h += `<div class="card dark">
+    <div class="c-head"><h2>Anomalias do dia</h2><span class="b y">Marco do dia · meta ${m.meta}</span></div>
+    <div class="desc">Ocorrências e situações que exigem atenção</div>
+    <div class="big">${m.pendentes} <small class="mut">pendentes</small></div>
+    <div class="stats">
+      <div class="mut" style="font-size:13px">${m.detectadas} detectadas · ${m.corrigidas} corrigidas${m.a_confirmar ? ` · ${m.a_confirmar} a confirmar` : ""}</div>
+      <div style="height:10px;background:#1f4f94;border-radius:5px;overflow:hidden"><div style="width:${pc}%;height:10px;background:#6ce9a6"></div></div>
+      <div style="font-size:12px">${pc}% corrigido${m.pendentes ? "" : " · META ATINGIDA"}</div>
+    </div>
+    <div class="row mut note">Primeira varredura ${esc(m.primeira_varredura)} · última ${esc(m.ultima_varredura)}<br>Não conta pendências de dados. Só conta como corrigida a ocorrência com mudança comprovada nos dados; o que some da consulta sem evidência fica a confirmar.</div>
+    <div class="acts">
+      <button class="btn" data-exp="anterior" title="Corrigidos confirmados do dia anterior (CSV)">Corrigidos do dia anterior</button>
+      <button class="btn" data-exp="atual" title="Corrigidos confirmados no encerramento do dia atual (CSV)">Corrigidos de hoje</button>
+      <button class="btn full" id="lupa" title="Consultar plataformas livres por data e hora">🔍 Buscar plataforma livre</button>
+    </div>
+  </div>`;
+  $("#cards").innerHTML = h;
+}
+
+/* aparece na tabela: serviço com ocorrência ou com poltronas a liberar (capacidade SIGLA > Totalbus) */
+const listavel = r => r.ocorrencias.length > 0 || r.poltronas_a_liberar > 0;
+
+function filtros(){
+  const f = (id, vals, t) => { const s = $(id), v = s.value; s.innerHTML = `<option value="">${t}</option>` + vals.map(([val, lab]) => `<option value="${esc(val)}">${esc(lab)}</option>`).join(""); s.value = [...s.options].some(o => o.value === v) ? v : ""; };
+  const comOc = D.servicos.filter(listavel);
+  f("#fc", [...new Set(comOc.map(r => r.classe).filter(Boolean))].sort().map(x => [x, x]), "Todas");
+  f("#fp", [...new Set(comOc.filter(r => r.usa_plat).map(r => r.plataforma_raw).filter(Boolean))].sort().map(x => [x, x]), "Todas");
+  f("#fo", [...new Set(D.ocorrencias.map(o => o.regra))].sort((a,b) => (ROT[a]||a).localeCompare(ROT[b]||b)).map(r => [r, ROT[r] || r]), "Todas");
+}
+
+function filtrados(){
+  const q = $("#q").value.trim().toLowerCase(), c = $("#fc").value, p = $("#fp").value, s = $("#fs").value, o = $("#fo").value;
+  return D.servicos.filter(r => {
+    if (!listavel(r)) return false;               // só serviços com ocorrência, checagem ou poltronas a liberar
+    if (o && !r.ocorrencias.some(id => D.occById[id] && D.occById[id].regra === o)) return false;
+    return (!q || r.servico.toLowerCase().includes(q)) && (!c || r.classe === c) && (!p || (r.usa_plat && r.plataforma_raw === p)) && (!s || r.severidade === s);
+  }).sort((a,b) => (a.t ?? 9999) - (b.t ?? 9999) || a.servico.localeCompare(b.servico, undefined, {numeric:true}));
+}
+
+const FAM = g => g.familia === "DD" ? "DD" : g.familia === "DOUBLE" ? "DOUBLE" : "CONJUGADO";
+
+function grupoInfo(r){
+  const g = r.grupo_veiculo; if (!g) return "";
+  const partes = g.partes.map(p => `${esc(p.servico)} (${esc(p.classe) || "—"}) = ${p.cap_ttbs ?? "—"}`).join(" + ");
+  const conj = {confirmada:"conjugação do SIGLA confirma o grupo", parcial:"conjugação do SIGLA cita serviços fora do grupo", ausente:"sem conjugação informada pelo SIGLA"}[g.conjugacao];
+  return `<div class="row"><span class="b o">VEÍCULO ${FAM(g)} ${esc(g.id)}</span> Capacidade consolidada Totalbus: <b>${g.cap_ttbs_total ?? "—"}</b> (${partes}) · Capacidade SIGLA: <b>${g.cap_sigla ?? "—"}</b> · ${esc(conj)}.</div>`;
+}
+
+function tabela(){
+  const rs = filtrados(), totalOc = D.servicos.filter(listavel).length;
+  $("#cnt").textContent = `${rs.length} de ${totalOc} serviços listados · ordenados por horário de partida · clique em uma linha para ver os detalhes`;
+  $("#tb").innerHTML = rs.map(r => {
+    const os = r.ocorrencias.map(id => D.occById[id]).filter(Boolean);
+    const sc = SEVCLS[r.severidade];
+    const dif = r.diferenca_capacidade;
+    const difTxt = dif == null ? "—" : `<span class="${DIFCLS(dif)}">${sinal(dif)}</span>` + (dif < 0 ? `<br><small class="neg">Déficit de ${-dif} lugar${-dif === 1 ? "" : "es"}</small>` : "");
+    const liberar = r.poltronas_a_liberar > 0 ? `<br><span class="b w" title="Capacidade SIGLA − Totalbus${r.grupo_veiculo ? " (veículo " + FAM(r.grupo_veiculo) + ", capacidade consolidada)" : ""}">POLTRONAS A LIBERAR: ${r.poltronas_a_liberar}</span>` : "";
+    const capGrupo = r.grupo_veiculo ? `<br><small class="mut" title="Capacidade consolidada dos serviços do mesmo veículo">grupo: ${r.grupo_veiculo.cap_ttbs_total ?? "—"}</small>` : "";
+    const pl = r.usa_plat ? (r.plataforma_raw ? esc(r.plataforma_raw) + (r.obs_plataforma ? ` <small class="mut" title="${esc(r.obs_plataforma)}">· sazonal</small>` : "") : '<b class="neg">não cadastrada</b>') : '<span class="mut" title="Plataforma só é considerada para origem Vitória/ES">n/a</span>';
+    const tags = (r.extra ? '<span class="b y">EXTRA</span> ' : "") + (r.dupla ? `<span class="b o" title="Serviço conjugado: ${esc(r.dupla)}">CONJ.</span> ` : "") + (r.grupo_veiculo ? `<span class="b o" title="Serviços do mesmo veículo: ${esc(r.par_veiculo)}">${FAM(r.grupo_veiculo)} ${esc(r.grupo_veiculo.id)}</span> ` : "");
+    const jn = r.juncao !== "ok" ? ` <span class="b n" title="Resultado do cruzamento SIGLA × Totalbus">${r.juncao === "ambigua" ? "ambígua" : "sem SIGLA"}</span>` : "";
+    const open = expandidos.has(r.servico);
+    const detalhes = os.map(o => `<div class="row">${badge(o)} ${esc(o.mensagem)}</div>`).join("") + grupoInfo(r)
+      + (r.obs_plataforma ? `<div class="row mut">${esc(r.obs_plataforma)}</div>` : "")
+      + (!os.length && r.poltronas_a_liberar ? `<div class="row">Capacidade SIGLA maior que a vendida: liberar ${r.poltronas_a_liberar} poltrona(s) no Totalbus.</div>` : "");
+    return `<tr class="srv r${sc || ""} " id="s-${esc(r.servico)}" data-row="${esc(r.servico)}">
+      <td><b>${esc(r.servico)}</b>${jn}<br>${tags}</td>
+      <td>${esc(r.trajeto) || "—"}<br><small class="mut">Linha ${esc(r.linha) || "—"} · ${esc(r.data_br) || "—"}</small></td>
+      <td>${esc(r.horario) || "—"}</td>
+      <td>${esc(r.frota) || "—"}</td><td>${esc(r.classe) || "—"}</td>
+      <td>${esc(r.classe_escalada) || "—"} ${clsBadge(r.classe_situacao)}</td>
+      <td>${r.cap_sigla ?? "—"}</td><td>${r.cap_ttbs ?? "—"}${capGrupo}</td><td>${difTxt}</td><td>${pl}</td>
+      <td><span class="b ${SITCLS[r.situacao]}">${esc(r.situacao)}</span>${liberar}</td>
+      <td>${os.map(badge).join(" ")}</td></tr>` +
+      (open ? `<tr class="det"><td colspan="12">${detalhes}</td></tr>` : "");
+  }).join("") || `<tr><td colspan="12" class="empty">Nenhum serviço para os filtros atuais.</td></tr>`;
+}
+
+function ir(s){
+  ["#q","#fc","#fp","#fs","#fo"].forEach(i => $(i).value = ""); tabela();
+  const e = document.getElementById("s-" + s);
+  if (e){ e.scrollIntoView({behavior:"smooth", block:"center"}); e.classList.add("flash"); setTimeout(() => e.classList.remove("flash"), 2500); }
+}
+
+/* ---- alertas críticos (fila ordenada por horário de partida) ---- */
+function alertas(){
+  const o = D.occById[fila[qIdx]];
+  const ban = $("#banner");
+  if (!o){ ban.classList.remove("on"); $("#ovp").classList.remove("on"); return; }
+  const x = o._ord[0];
+  ban.classList.add("on");
+  ban.innerHTML = `<span>⚠ <b>${fila.length}</b> alerta(s) crítico(s) na fila.</span><span>Próxima saída: serviço <b>${esc(x.s)}</b>${x.r && x.r.horario ? " às <b>" + esc(x.r.horario) + "</b>" : ""}${x.m == null ? "" : " (" + fmtMin(x.m) + ")"} · ${esc(ROT[o.regra] || o.regra)}</span><button class="btn" id="babrir">Abrir fila</button>`;
+  const proximo = o._u < 60;       // saída nos próximos 60 min: abre sozinho uma vez
+  if (!jaAbriu && proximo){ minimizado = false; jaAbriu = true; }
+  popup();
+}
+function popup(){
+  const o = D.occById[fila[qIdx]]; if (!o) return;
+  $("#pt").textContent = `${ROT[o.regra] || o.regra} · alerta ${qIdx + 1} de ${fila.length}`;
+  $("#pprev").disabled = $("#pnext").disabled = fila.length < 2;
+  const ord = o._ord, l = ord.length;
+  const prio = ord.map((x,i) => `<div class="row" style="${i===0?"background:#fff5f4;border-left:4px solid var(--crit)":""}"><b>${i===0 ? (l > 1 ? "Alterar primeiro" : "Saída") : (i+1) + "º"}</b> · serviço <b>${esc(x.s)}</b> · sai às <b>${esc(x.r?.horario || "—")}</b>${x.m == null ? "" : " (" + fmtMin(x.m) + ")"}</div>`).join("");
+  const cartoes = ord.map(x => x.r).filter(Boolean).slice(0, 4).map(r => `<div class="grid2" style="margin-top:8px">
+    <div class="row"><small>Serviço</small><br><b>${esc(r.servico)}</b> ${r.extra ? '<span class="b y">EXTRA</span>' : ""}</div><div class="row"><small>Horário</small><br><b>${esc(r.horario) || "—"}</b></div>
+    <div class="row" style="grid-column:1/-1"><small>Origem → Destino</small><br><b>${esc(r.trajeto) || "—"}</b></div>
+    <div class="row"><small>Cap. SIGLA / Cap. Totalbus${r.grupo_veiculo ? " (grupo " + FAM(r.grupo_veiculo) + ": " + (r.grupo_veiculo.cap_ttbs_total ?? "—") + ")" : ""}</small><br><b>${r.cap_sigla ?? "—"} / ${r.cap_ttbs ?? "—"}</b></div><div class="row"><small>Diferença (SIGLA − Totalbus)</small><br><b>${r.diferenca_capacidade == null ? "—" : sinal(r.diferenca_capacidade)}</b></div>
+    <div class="row"><small>Frota SIGLA / Classe (TTBS)</small><br><b>${esc(r.frota) || "—"} / ${esc(r.classe) || "—"}</b></div>
+    <div class="row"><small>Classe escalada · situação</small><br><b>${esc(r.classe_escalada) || "—"} · ${esc(r.classe_situacao) || "—"}</b></div>
+    <div class="row" style="grid-column:1/-1"><small>Plataforma</small><br><b>${r.usa_plat ? (esc(r.plataforma_raw) || "não cadastrada") : "n/a (origem ≠ Vitória)"}</b></div></div>`).join("");
+  $("#pb").innerHTML = `<div class="row" style="margin-bottom:8px"><b>Regra violada:</b> ${esc(o.mensagem)}</div><div style="display:flex;flex-direction:column;gap:6px">${prio}</div>${cartoes}`;
+  $("#pm").textContent = "Status: aguardando correção do analista. Ao revalidar, o sistema consulta a base novamente; se a correção não for encontrada, o alerta continua na fila.";
+  $("#ovp").classList.toggle("on", !minimizado);
+}
+
+/* ---- eventos ---- */
+$("#re").onclick = () => carregar($("#dt").value);
+$("#dt").onchange = () => { qIdx = 0; expandidos.clear(); carregar($("#dt").value); };
+["#q","#fc","#fp","#fs","#fo"].forEach(i => $(i).oninput = tabela);
+$("#pprev").onclick = () => { qIdx = (qIdx - 1 + fila.length) % fila.length; alertas(); };
+$("#pnext").onclick = () => { qIdx = (qIdx + 1) % fila.length; alertas(); };
+$("#pmin").onclick = () => { minimizado = true; $("#ovp").classList.remove("on"); };
+$("#pgo").onclick = () => { minimizado = true; $("#ovp").classList.remove("on"); ir(D.occById[fila[qIdx]]._ord[0].s); };
+$("#pfc").onclick = async () => {
+  const id = fila[qIdx]; if (!id) return;
+  try{
+    const r = await api(`/api/revalidar?id=${encodeURIComponent(id)}&data=${encodeURIComponent(D.data)}`, {method:"POST"});
+    minimizado = false; jaAbriu = true;
+    await carregar(D.data);
+    if (!r.resolvido && fila.includes(id)){ qIdx = fila.indexOf(id); popup(); $("#pm").textContent = `Correção NÃO encontrada na base (${new Date().toLocaleTimeString("pt-BR")}). Alerta mantido: corrija a escala e tente novamente.`; }
+    else if (r.resolvido && !r.corrigida){ minimizado = false; popup(); $("#pm").textContent = `A ocorrência não aparece mais, mas a correção ainda não foi comprovada: ${r.motivo || "sem evidência de mudança nos dados"}.`; }
+  }catch(e){ $("#pm").textContent = "Falha ao revalidar: " + e.message; }
+};
+document.addEventListener("click", e => {
+const pg = e.target.closest("[data-page]");
+const g = e.target.closest("[data-go]");
+const ch = e.target.closest("[data-regra]");
+const rw = e.target.closest("[data-row]");
+
+if (pg){
+  const k = pg.dataset.card;
+
+  paginaCards[k] = Math.max(
+    0,
+    (paginaCards[k] || 0) + (pg.dataset.page === "next" ? 1 : -1)
+  );
+
+  cards();
+  return;
+}
+  if (g){ e.preventDefault(); ir(g.dataset.go); return; }
+  if (ch){ $("#fo").value = ch.dataset.regra; ["#q","#fc","#fp","#fs"].forEach(i => $(i).value = ""); tabela(); $("#panel").scrollIntoView({behavior:"smooth"}); return; }
+  const exp = e.target.closest("[data-exp]");
+  if (exp){ e.preventDefault(); const q = new URLSearchParams({referencia: exp.dataset.exp, data: D.data}); location.href = "/api/corrigidos?" + q; return; }
+  if (e.target.closest("#lupa")){ abrirLivre(); return; }
+  if (e.target.closest("#babrir")){ minimizado = false; popup(); return; }
+  if (rw && !e.target.closest("a,button")){ const s = rw.dataset.row; expandidos.has(s) ? expandidos.delete(s) : expandidos.add(s); tabela(); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape"){ $("#ovl").classList.remove("on"); if ($("#ovp").classList.contains("on")){ minimizado = true; $("#ovp").classList.remove("on"); } } });
+
+function abrirLivre(){
+  $("#lhelp").textContent = `Informe data e hora. O sistema verifica as plataformas ${D.plataformas_validas[0]} a ${D.plataformas_validas[1]} (intervalo mínimo de ${D.janela_extra_min} min entre veículos; exatamente ${D.janela_extra_min} min é aceito). Vale apenas para origem Vitória/ES.`;
+  $("#ld").value = D.data; $("#lr").innerHTML = ""; $("#ovl").classList.add("on");
+}
+$("#lx").onclick = () => $("#ovl").classList.remove("on");
+$("#lb").onclick = async () => {
+  const h = $("#lh").value; if (!h){ $("#lr").innerHTML = '<div class="row">Informe a hora.</div>'; return; }
+  try{
+    const rs = await api(`/api/plataformas-livres?hora=${h}&data=${encodeURIComponent($("#ld").value || D.data)}`);
+    $("#lr").innerHTML = rs.map(p => `<div class="row" style="display:flex;justify-content:space-between;gap:10px"><b>Plataforma ${p.plataforma}</b>${p.livre ? '<span class="b o">LIVRE</span>' : `<span class="b c">OCUPADA · serviço(s) ${esc(p.ocupada_por.join(", "))}</span>`}</div>`).join("");
+  }catch(e){ $("#lr").innerHTML = `<div class="row neg">${esc(e.message)}</div>`; }
+};
+
+carregar();
+</script>
+</body>
+</html>
